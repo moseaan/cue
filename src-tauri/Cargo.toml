@@ -1,6 +1,6 @@
 [package]
 name = "cue"
-version = "0.1.1"
+version = "0.1.2"
 description = "CUE"
 authors = ["Sean Anthony"]
 edition = "2021"

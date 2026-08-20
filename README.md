@@ -55,7 +55,7 @@ bun install
 bun run tauri build -- --bundles nsis
 ```
 
-Installer: `C:\cvt\release\bundle\nsis\CUE_0.1.0_x64-setup.exe`
+Installer: `C:\cvt\release\bundle\nsis\CUE_0.1.2_x64-setup.exe`
 
 ## Identity
 

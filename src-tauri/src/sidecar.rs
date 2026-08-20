@@ -16,7 +16,6 @@ use tauri::{AppHandle, Emitter, Manager};
 pub const S1MINI_HOST: &str = "127.0.0.1";
 pub const S1MINI_PORT: u16 = 17891;
 pub const S1MINI_ALIAS: &str = "s1-mini";
-pub const S1MINI_PROVIDER_ID: &str = "s1mini";
 
 const S1MINI_GGUF: &str = "s1-mini-q4_k_m.gguf";
 const EXPECTED_MODEL_BYTES: u64 = 484_219_808;

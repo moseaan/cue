@@ -7,7 +7,6 @@ import { AppDataDirectory } from "../AppDataDirectory";
 import { ThemeSelector } from "../ThemeSelector";
 import { UpdateChecksToggle } from "../UpdateChecksToggle";
 import { UpdateButton } from "../../update-checker/UpdateButton";
-import HandyHand from "../../icons/HandyHand";
 
 export const AboutSettings: React.FC = () => {
   const { t } = useTranslation();
@@ -20,7 +19,7 @@ export const AboutSettings: React.FC = () => {
         setVersion(appVersion);
       } catch (error) {
         console.error("Failed to get app version:", error);
-        setVersion("0.1.0");
+        setVersion("0.1.2");
       }
     };
 
@@ -29,16 +28,6 @@ export const AboutSettings: React.FC = () => {
 
   return (
     <div className="max-w-3xl w-full mx-auto space-y-6">
-      <div className="flex flex-col items-center gap-3 py-4">
-        <HandyHand width={72} height={72} />
-        <div className="text-center">
-          <h1 className="text-[20px] font-medium tracking-[0.01em]">CUE</h1>
-          <p className="text-sm text-mid-gray mt-1">
-            {t("settings.about.tagline")}
-          </p>
-        </div>
-      </div>
-
       <SettingsGroup title={t("settings.about.title")}>
         <ThemeSelector descriptionMode="tooltip" grouped={true} />
         <SettingContainer
