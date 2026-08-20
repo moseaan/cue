@@ -1,14 +1,14 @@
-# CUE
+# Cue
 
-Speech to text for Windows. Hold a hotkey, talk, release. CUE turns speech into words on this PC, optionally cleans them with **S1-mini by Superwhisper**, then pastes into whatever app was focused.
+Speech to text for Windows. Hold a hotkey, talk, release. Cue turns speech into words on this PC, optionally cleans them with **S1-mini by Superwhisper**, then pastes into whatever app was focused.
 
-CUE is a standalone tray utility. It is not Cuewing Studio and does not share settings with Handy.
+Cue is a standalone tray utility. It is not Cuewing Studio and does not share settings with Handy.
 
 Derived from [Handy](https://github.com/cjpais/Handy) (MIT). Cleanup model is **S1-mini by Superwhisper**.
 
 ## How to use
 
-1. Install CUE. Leave Handy installed if you want; the hotkeys are different.
+1. Install Cue. Leave Handy installed if you want; the hotkeys are different.
 2. Launch once, finish onboarding, leave it in the tray.
 3. Click into Discord / Chrome / Notepad.
 4. Hold Ctrl+Alt+Space, speak, release. Raw-ish text pastes.
@@ -26,7 +26,7 @@ Derived from [Handy](https://github.com/cjpais/Handy) (MIT). Cleanup model is **
 
 ## Cleanup
 
-S1-mini by Superwhisper runs locally on `127.0.0.1:17891`. It is not a chatbot. Thinking is off. If cleanup is down, CUE pastes the raw transcript.
+S1-mini by Superwhisper runs locally on `127.0.0.1:17891`. It is not a chatbot. Thinking is off. If cleanup is down, Cue pastes the raw transcript.
 
 Settings → Cleanup:
 
@@ -55,20 +55,36 @@ bun install
 bun run tauri build -- --bundles nsis
 ```
 
-Installer: `C:\cvt\release\bundle\nsis\CUE_0.1.2_x64-setup.exe`
+Installer: `C:\cvt\release\bundle\nsis\Cue_0.1.2_x64-setup.exe`
 
 ## Identity
 
-- Display name: CUE
+- Display name: Cue
 - Binary: `cue.exe`
 - Identifier: `com.cue.voice`
 - Data: `%APPDATA%\com.cue.voice` and `%LOCALAPPDATA%\com.cue.voice`
 
 ## Updates
 
-About → **Check for updates**. CUE downloads the installer from
-[GitHub Releases](https://github.com/moseaan/cue/releases) and applies it.
+About → **Check for updates** does **not** look at git commits. It only
+fetches [`latest.json`](https://github.com/moseaan/cue/releases/latest/download/latest.json)
+from a GitHub **Release** and downloads a signed installer. Pushing source
+to `main` does not update installed copies.
+
+To ship a version so that button works:
+
+```
+cd C:\Users\369\src\cue
+bun run release -- 0.1.3
+```
+
+That bumps the version, builds `CUE_0.1.3_x64-setup.exe`, signs it, pushes
+the tag, and uploads the Release (`setup.exe`, `.sig`, `latest.json`).
+After that, any older CUE can click **Check for updates**.
+
+Pushing a `v*` tag without the script also triggers `.github/workflows/release.yml`
+on GitHub (skipped if the Release already has an installer).
 
 ## License
 
-MIT. CUE / Sean Anthony 2026. Handy (cjpais) MIT retained. S1-mini by Superwhisper is Apache-2.0 plus naming clause — see `THIRD_PARTY.md`.
+MIT. Cue / Sean Anthony 2026. Handy (cjpais) MIT retained. S1-mini by Superwhisper is Apache-2.0 plus naming clause — see `THIRD_PARTY.md`.

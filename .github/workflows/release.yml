@@ -1,10 +1,91 @@
-# Disabled for CUE v0.1 — do not use Handy's Azure Trusted Signing
-# or Handy updater endpoints.
+# Publish a CUE GitHub Release so in-app Check for updates can download it.
+#
+# Check for updates fetches:
+#   https://github.com/moseaan/cue/releases/latest/download/latest.json
+# Git commits on main do nothing for that URL. A Release with latest.json
+# plus a signed NSIS installer does.
+#
+# Preferred from this machine:
+#   bun run release -- 0.1.3
+# That builds locally and uploads the Release. This workflow is the same
+# outcome if you only push a version tag and wait for CI.
+#
+# Secrets: TAURI_SIGNING_PRIVATE_KEY (contents of ~/.tauri/cue.key)
+
 name: release
+
 on:
+  push:
+    tags:
+      - "v*"
   workflow_dispatch:
+
+permissions:
+  contents: write
+
 jobs:
-  skip:
-    runs-on: ubuntu-latest
+  windows:
+    runs-on: windows-latest
     steps:
-      - run: echo "CUE v0.1 does not ship Handy auto-updates."
+      - name: Skip if this tag already has an installer
+        id: skip
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "" }
+          if (-not $tag) {
+            "skip=false" | Out-File -Append $env:GITHUB_OUTPUT
+            return
+          }
+          $assets = gh release view $tag --repo ${{ github.repository }} --json assets -q ".assets[].name" 2>$null
+          if ($assets -match "CUE_.*_x64-setup.exe") {
+            Write-Host "Release $tag already has an installer; skipping CI build."
+            "skip=true" | Out-File -Append $env:GITHUB_OUTPUT
+          } else {
+            "skip=false" | Out-File -Append $env:GITHUB_OUTPUT
+          }
+
+      - uses: actions/checkout@v5
+        if: steps.skip.outputs.skip != 'true'
+
+      - name: Enable long paths
+        if: steps.skip.outputs.skip != 'true'
+        shell: pwsh
+        run: |
+          New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" `
+            -Name "LongPathsEnabled" -Value 1 -PropertyType DWORD -Force
+          git config --system core.longpaths true
+
+      - uses: oven-sh/setup-bun@v2
+        if: steps.skip.outputs.skip != 'true'
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.skip.outputs.skip != 'true'
+
+      - name: Install Vulkan SDK
+        if: steps.skip.outputs.skip != 'true'
+        uses: humbletim/install-vulkan-sdk@v1.2
+        with:
+          version: 1.4.309.0
+          cache: true
+
+      - name: Install frontend dependencies
+        if: steps.skip.outputs.skip != 'true'
+        run: bun install
+
+      - name: Build and publish updater artifacts
+        if: steps.skip.outputs.skip != 'true'
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          CARGO_TARGET_DIR: C:\t
+          CMAKE_POLICY_VERSION_MINIMUM: "3.5"
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "CUE ${{ github.ref_name }}"
+          releaseBody: "Signed Windows installer. Older CUE builds can Check for updates."
+          args: "--bundles nsis"
+          updaterJsonPreferNsis: true

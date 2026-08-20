@@ -1,6 +1,6 @@
-# Building CUE (Windows)
+# Building Cue (Windows)
 
-CUE is a fork of Handy 0.9.5. Windows is the only v0.1 ship target.
+Cue is a fork of Handy 0.9.5. Windows is the only v0.1 ship target.
 
 ## Toolchain
 
@@ -20,7 +20,7 @@ bun install
 bun run tauri build --bundles nsis
 ```
 
-Installer: `C:\cvt\release\bundle\nsis\CUE_0.1.2_x64-setup.exe`
+Installer: `C:\cvt\release\bundle\nsis\Cue_0.1.2_x64-setup.exe`
 
 Dev:
 
@@ -29,3 +29,9 @@ bun run tauri dev
 ```
 
 Do not leave Handy’s Azure `signCommand` in `tauri.conf.json`.
+
+## Shipping an update
+
+`bun run release -- 0.1.3` — signed NSIS + GitHub Release. That is what
+makes About → Check for updates see a new version. A git push of source
+alone is not enough.
