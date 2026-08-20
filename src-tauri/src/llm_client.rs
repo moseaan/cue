@@ -143,13 +143,13 @@ fn build_headers(provider: &PostProcessProvider, api_key: &str) -> Result<Header
     headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
     headers.insert(
         REFERER,
-        HeaderValue::from_static("https://github.com/cjpais/Handy"),
+        HeaderValue::from_static("https://cuewing.com"),
     );
     headers.insert(
         USER_AGENT,
-        HeaderValue::from_static("Handy/1.0 (+https://github.com/cjpais/Handy)"),
+        HeaderValue::from_static("CUE/0.1 (+https://cuewing.com)"),
     );
-    headers.insert("X-Title", HeaderValue::from_static("Handy"));
+    headers.insert("X-Title", HeaderValue::from_static("CUE"));
 
     // Provider-specific auth headers
     if !api_key.is_empty() {
@@ -459,6 +459,90 @@ pub async fn send_chat_completion_with_schema(
         .choices
         .first()
         .and_then(|choice| choice.message.content.clone()))
+}
+
+#[derive(Debug, Serialize)]
+struct S1MiniCompletionRequest {
+    model: String,
+    messages: Vec<ChatMessage>,
+    stream: bool,
+    temperature: f32,
+    max_tokens: u32,
+    chat_template_kwargs: Value,
+}
+
+/// S1-mini by Superwhisper — exact trained protocol, thinking off, greedy decode.
+/// Empty content is success (filler-only speech), not an error.
+pub async fn send_s1mini_cleanup(
+    provider: &PostProcessProvider,
+    styling: &str,
+    structure: &str,
+    context: &str,
+    transcript: &str,
+) -> Result<Option<String>, String> {
+    let base_url = provider.base_url.trim_end_matches('/');
+    let url = format!("{}/chat/completions", base_url);
+    let client = create_client(provider, "")?;
+
+    let user_content = format!(
+        "[Styling: {styling}] [Structure: {structure}] [Context: {context}]\n{transcript}"
+    );
+    let est_tokens = ((transcript.len() as f64 / 4.0).ceil() as u32).max(8);
+    let max_tokens = ((est_tokens as f64 * 1.3).ceil() as u32 + 32).min(1024);
+
+    let request_body = S1MiniCompletionRequest {
+        model: "s1-mini".to_string(),
+        messages: vec![
+            ChatMessage {
+                role: "system".to_string(),
+                content: crate::settings::S1MINI_SYSTEM_PROMPT.to_string(),
+            },
+            ChatMessage {
+                role: "user".to_string(),
+                content: user_content,
+            },
+        ],
+        stream: false,
+        temperature: 0.0,
+        max_tokens,
+        chat_template_kwargs: serde_json::json!({ "enable_thinking": false }),
+    };
+
+    debug!(
+        "S1-mini cleanup request (max_tokens={max_tokens}) to {}",
+        sanitized_url_for_log(&url)
+    );
+
+    let response = client
+        .post(&url)
+        .json(&request_body)
+        .send()
+        .await
+        .map_err(|e| report_reqwest_error("S1-mini request failed", &e))?;
+
+    let status = response.status();
+    if !status.is_success() {
+        let error_text = response
+            .text()
+            .await
+            .unwrap_or_else(|e| report_reqwest_error("Failed to read S1-mini error", &e));
+        return Err(format!(
+            "S1-mini request failed with status {status}: {error_text}"
+        ));
+    }
+
+    let completion: ChatCompletionResponse = response
+        .json()
+        .await
+        .map_err(|e| report_reqwest_error("Failed to parse S1-mini response", &e))?;
+
+    let content = completion
+        .choices
+        .first()
+        .and_then(|choice| choice.message.content.clone())
+        .unwrap_or_default();
+
+    Ok(Some(content))
 }
 
 /// Fetch available models from an OpenAI-compatible API

@@ -132,6 +132,32 @@ async fn post_process_transcription(settings: &AppSettings, transcription: &str)
         }
     };
 
+    if provider.id == crate::settings::S1MINI_PROVIDER_ID {
+        debug!("Starting S1-mini cleanup");
+        return match crate::llm_client::send_s1mini_cleanup(
+            &provider,
+            settings.s1mini_styling.as_control(),
+            settings.s1mini_structure.as_control(),
+            settings.s1mini_context.as_control(),
+            transcription,
+        )
+        .await
+        {
+            Ok(Some(content)) => {
+                let content = strip_invisible_chars(strip_think_block(&content)).to_string();
+                if content.is_empty() {
+                    debug!("S1-mini returned empty cleanup (filler-only); pasting nothing");
+                }
+                Some(content)
+            }
+            Ok(None) => Some(String::new()),
+            Err(err) => {
+                warn!("S1-mini cleanup failed, falling back to raw transcript: {err}");
+                None
+            }
+        };
+    }
+
     let model = settings
         .post_process_models
         .get(&provider.id)

@@ -1,15 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { getVersion } from "@tauri-apps/api/app";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { SettingsGroup } from "../../ui/SettingsGroup";
 import { SettingContainer } from "../../ui/SettingContainer";
-import { Button } from "../../ui/Button";
 import { AppDataDirectory } from "../AppDataDirectory";
-import { AppLanguageSelector } from "../AppLanguageSelector";
-import { ShowWhatsNewOnUpdate } from "../ShowWhatsNewOnUpdate";
 import { ThemeSelector } from "../ThemeSelector";
-import { LogDirectory } from "../debug";
+import { UpdateChecksToggle } from "../UpdateChecksToggle";
+import { UpdateButton } from "../../update-checker/UpdateButton";
+import HandyHand from "../../icons/HandyHand";
 
 export const AboutSettings: React.FC = () => {
   const { t } = useTranslation();
@@ -22,25 +20,26 @@ export const AboutSettings: React.FC = () => {
         setVersion(appVersion);
       } catch (error) {
         console.error("Failed to get app version:", error);
-        setVersion("0.1.2");
+        setVersion("0.1.0");
       }
     };
 
     fetchVersion();
   }, []);
 
-  const handleDonateClick = async () => {
-    try {
-      await openUrl("https://handy.computer/donate");
-    } catch (error) {
-      console.error("Failed to open donate link:", error);
-    }
-  };
-
   return (
     <div className="max-w-3xl w-full mx-auto space-y-6">
+      <div className="flex flex-col items-center gap-3 py-4">
+        <HandyHand width={72} height={72} />
+        <div className="text-center">
+          <h1 className="text-[20px] font-medium tracking-[0.01em]">CUE</h1>
+          <p className="text-sm text-mid-gray mt-1">
+            {t("settings.about.tagline")}
+          </p>
+        </div>
+      </div>
+
       <SettingsGroup title={t("settings.about.title")}>
-        <AppLanguageSelector descriptionMode="tooltip" grouped={true} />
         <ThemeSelector descriptionMode="tooltip" grouped={true} />
         <SettingContainer
           title={t("settings.about.version.title")}
@@ -50,48 +49,35 @@ export const AboutSettings: React.FC = () => {
           {/* eslint-disable-next-line i18next/no-literal-string */}
           <span className="text-sm font-mono">v{version}</span>
         </SettingContainer>
-
-        <ShowWhatsNewOnUpdate descriptionMode="tooltip" grouped={true} />
-
         <SettingContainer
-          title={t("settings.about.supportDevelopment.title")}
-          description={t("settings.about.supportDevelopment.description")}
+          title={t("settings.about.update.title")}
+          description={t("settings.about.update.description")}
           grouped={true}
         >
-          <Button variant="primary" size="md" onClick={handleDonateClick}>
-            {t("settings.about.supportDevelopment.button")}
-          </Button>
+          <UpdateButton />
         </SettingContainer>
-
+        <UpdateChecksToggle descriptionMode="tooltip" grouped={true} />
         <SettingContainer
-          title={t("settings.about.sourceCode.title")}
-          description={t("settings.about.sourceCode.description")}
-          grouped={true}
-        >
-          <Button
-            variant="secondary"
-            size="md"
-            onClick={() => openUrl("https://github.com/cjpais/Handy")}
-          >
-            {t("settings.about.sourceCode.button")}
-          </Button>
-        </SettingContainer>
-
-        <AppDataDirectory descriptionMode="tooltip" grouped={true} />
-        <LogDirectory grouped={true} />
-      </SettingsGroup>
-
-      <SettingsGroup title={t("settings.about.acknowledgments.title")}>
-        <SettingContainer
-          title={t("settings.about.acknowledgments.ggml.title")}
-          description={t("settings.about.acknowledgments.ggml.description")}
+          title={t("settings.about.cleanupModel.title")}
+          description={t("settings.about.cleanupModel.description")}
           grouped={true}
           layout="stacked"
         >
-          <div className="text-sm text-mid-gray">
-            {t("settings.about.acknowledgments.ggml.details")}
-          </div>
+          <p className="text-sm text-mid-gray">
+            {t("settings.about.cleanupModel.credit")}
+          </p>
         </SettingContainer>
+        <SettingContainer
+          title={t("settings.about.derived.title")}
+          description={t("settings.about.derived.description")}
+          grouped={true}
+          layout="stacked"
+        >
+          <p className="text-sm text-mid-gray">
+            {t("settings.about.derived.details")}
+          </p>
+        </SettingContainer>
+        <AppDataDirectory descriptionMode="tooltip" grouped={true} />
       </SettingsGroup>
     </div>
   );

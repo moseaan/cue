@@ -1,3 +1,7 @@
+# Updater private keys (never commit)
+*.key
+.env
+
 # Logs
 logs
 *.log

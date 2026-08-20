@@ -9,6 +9,65 @@ use tauri_plugin_store::StoreExt;
 
 pub const APPLE_INTELLIGENCE_PROVIDER_ID: &str = "apple_intelligence";
 pub const APPLE_INTELLIGENCE_DEFAULT_MODEL_ID: &str = "Apple Intelligence";
+pub const S1MINI_PROVIDER_ID: &str = "s1mini";
+pub const S1MINI_SYSTEM_PROMPT: &str = "You are a text normalizer for speech-to-text transcripts. The input begins with a control line specifying the styling, structure, and context settings; clean the transcript to match those settings and output only the cleaned text.";
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type, Default)]
+#[serde(rename_all = "kebab-case")]
+pub enum S1MiniStyling {
+    Casual,
+    #[serde(rename = "semi-casual")]
+    SemiCasual,
+    #[default]
+    #[serde(rename = "semi-formal")]
+    SemiFormal,
+    Formal,
+}
+
+impl S1MiniStyling {
+    pub fn as_control(&self) -> &'static str {
+        match self {
+            S1MiniStyling::Casual => "casual",
+            S1MiniStyling::SemiCasual => "semi-casual",
+            S1MiniStyling::SemiFormal => "semi-formal",
+            S1MiniStyling::Formal => "formal",
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum S1MiniStructure {
+    #[default]
+    Prose,
+    Lists,
+}
+
+impl S1MiniStructure {
+    pub fn as_control(&self) -> &'static str {
+        match self {
+            S1MiniStructure::Prose => "prose",
+            S1MiniStructure::Lists => "lists",
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum S1MiniContext {
+    #[default]
+    General,
+    Email,
+}
+
+impl S1MiniContext {
+    pub fn as_control(&self) -> &'static str {
+        match self {
+            S1MiniContext::General => "general",
+            S1MiniContext::Email => "email",
+        }
+    }
+}
 
 #[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
 #[serde(rename_all = "lowercase")]
@@ -481,10 +540,16 @@ pub struct AppSettings {
     /// `overlay_position` (position `none` → style `None`).
     #[serde(default = "default_overlay_style")]
     pub overlay_style: OverlayStyle,
+    #[serde(default)]
+    pub s1mini_styling: S1MiniStyling,
+    #[serde(default)]
+    pub s1mini_structure: S1MiniStructure,
+    #[serde(default)]
+    pub s1mini_context: S1MiniContext,
 }
 
 fn default_model() -> String {
-    "".to_string()
+    "parakeet-tdt-0.6b-v3".to_string()
 }
 
 const CURRENT_SETTINGS_SCHEMA_VERSION: u32 = 2;
@@ -506,11 +571,11 @@ fn default_translate_to_english() -> bool {
 }
 
 fn default_start_hidden() -> bool {
-    false
+    true
 }
 
 fn default_autostart_enabled() -> bool {
-    false
+    true
 }
 
 fn default_update_checks_enabled() -> bool {
@@ -518,7 +583,7 @@ fn default_update_checks_enabled() -> bool {
 }
 
 fn default_show_whats_new_on_update() -> bool {
-    true
+    false
 }
 
 fn default_whats_new_last_seen_version() -> String {
@@ -577,7 +642,7 @@ fn default_auto_submit() -> bool {
 }
 
 fn default_history_limit() -> usize {
-    5
+    0 // 0 = keep all transcriptions
 }
 
 fn default_recording_retention_period() -> RecordingRetentionPeriod {
@@ -593,11 +658,11 @@ fn default_sound_theme() -> SoundTheme {
 }
 
 fn default_theme() -> Theme {
-    Theme::System
+    Theme::Dark
 }
 
 fn default_post_process_enabled() -> bool {
-    false
+    true
 }
 
 fn default_app_language() -> String {
@@ -611,11 +676,19 @@ fn default_show_tray_icon() -> bool {
 }
 
 fn default_post_process_provider_id() -> String {
-    "openai".to_string()
+    S1MINI_PROVIDER_ID.to_string()
 }
 
 fn default_post_process_providers() -> Vec<PostProcessProvider> {
     let mut providers = vec![
+        PostProcessProvider {
+            id: S1MINI_PROVIDER_ID.to_string(),
+            label: "S1-mini by Superwhisper".to_string(),
+            base_url: "http://127.0.0.1:17891/v1".to_string(),
+            allow_base_url_edit: false,
+            models_endpoint: Some("/models".to_string()),
+            supports_structured_output: false,
+        },
         PostProcessProvider {
             id: "openai".to_string(),
             label: "OpenAI".to_string(),
@@ -716,6 +789,9 @@ fn default_post_process_api_keys() -> SecretMap {
 fn default_model_for_provider(provider_id: &str) -> String {
     if provider_id == APPLE_INTELLIGENCE_PROVIDER_ID {
         return APPLE_INTELLIGENCE_DEFAULT_MODEL_ID.to_string();
+    }
+    if provider_id == S1MINI_PROVIDER_ID {
+        return "s1-mini".to_string();
     }
     String::new()
 }
@@ -824,11 +900,11 @@ pub const SETTINGS_STORE_PATH: &str = "settings_store.json";
 
 pub fn get_default_settings() -> AppSettings {
     #[cfg(target_os = "windows")]
-    let default_shortcut = "ctrl+space";
+    let default_shortcut = "ctrl+alt+space";
     #[cfg(target_os = "macos")]
     let default_shortcut = "option+space";
     #[cfg(target_os = "linux")]
-    let default_shortcut = "ctrl+space";
+    let default_shortcut = "ctrl+alt+space";
     #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
     let default_shortcut = "alt+space";
 
@@ -844,11 +920,11 @@ pub fn get_default_settings() -> AppSettings {
         },
     );
     #[cfg(target_os = "windows")]
-    let default_post_process_shortcut = "ctrl+shift+space";
+    let default_post_process_shortcut = "ctrl+alt+shift+space";
     #[cfg(target_os = "macos")]
     let default_post_process_shortcut = "option+shift+space";
     #[cfg(target_os = "linux")]
-    let default_post_process_shortcut = "ctrl+shift+space";
+    let default_post_process_shortcut = "ctrl+alt+shift+space";
     #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
     let default_post_process_shortcut = "alt+shift+space";
 
@@ -886,7 +962,7 @@ pub fn get_default_settings() -> AppSettings {
         update_checks_enabled: default_update_checks_enabled(),
         show_whats_new_on_update: default_show_whats_new_on_update(),
         whats_new_last_seen_version: default_whats_new_last_seen_version(),
-        selected_model: "".to_string(),
+        selected_model: default_model(),
         onboarding_completed: false,
         always_on_microphone: false,
         selected_microphone: None,
@@ -898,7 +974,14 @@ pub fn get_default_settings() -> AppSettings {
         overlay_position: default_overlay_position(),
         debug_mode: false,
         log_level: default_log_level(),
-        custom_words: Vec::new(),
+        custom_words: vec![
+            "Cuewing".to_string(),
+            "cuewing".to_string(),
+            "Cue".to_string(),
+            "MO$EAN".to_string(),
+            "moseaan".to_string(),
+            "mosean".to_string(),
+        ],
         model_unload_timeout: ModelUnloadTimeout::default(),
         word_correction_threshold: default_word_correction_threshold(),
         history_limit: default_history_limit(),
@@ -935,6 +1018,9 @@ pub fn get_default_settings() -> AppSettings {
         extra_recording_buffer_ms: 0,
         vad_enabled: default_vad_enabled(),
         overlay_style: default_overlay_style(),
+        s1mini_styling: S1MiniStyling::default(),
+        s1mini_structure: S1MiniStructure::default(),
+        s1mini_context: S1MiniContext::default(),
     }
 }
 

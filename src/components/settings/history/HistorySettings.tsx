@@ -14,6 +14,8 @@ import { useOsType } from "@/hooks/useOsType";
 import { formatDateTime } from "@/utils/dateFormat";
 import { AudioPlayer, AudioPlayerGroup } from "../../ui/AudioPlayer";
 import { Button } from "../../ui/Button";
+import { HistoryLimit } from "../HistoryLimit";
+import { SettingsGroup } from "../../ui/SettingsGroup";
 
 const IconButton: React.FC<{
   onClick: () => void;
@@ -180,6 +182,12 @@ export const HistorySettings: React.FC = () => {
     }
   };
 
+  const textToCopy = (entry: HistoryEntry) => {
+    const cleaned = entry.post_processed_text?.trim();
+    if (cleaned) return cleaned;
+    return entry.transcription_text;
+  };
+
   const getAudioUrl = useCallback(
     async (fileName: string) => {
       try {
@@ -258,7 +266,7 @@ export const HistorySettings: React.FC = () => {
                 key={entry.id}
                 entry={entry}
                 onToggleSaved={() => toggleSaved(entry.id)}
-                onCopyText={() => copyToClipboard(entry.transcription_text)}
+                onCopyText={() => copyToClipboard(textToCopy(entry))}
                 getAudioUrl={getAudioUrl}
                 deleteAudio={deleteAudioEntry}
                 retryTranscription={retryHistoryEntry}
@@ -274,19 +282,17 @@ export const HistorySettings: React.FC = () => {
 
   return (
     <div className="max-w-3xl w-full mx-auto space-y-6">
-      <div className="space-y-2">
-        <div className="px-4 flex items-center justify-between">
-          <div>
-            <h2 className="text-xs font-medium text-mid-gray uppercase tracking-wide">
-              {t("settings.history.title")}
-            </h2>
-          </div>
+      <SettingsGroup title={t("settings.history.title")}>
+        <HistoryLimit descriptionMode="tooltip" grouped={true} />
+        <div className="px-4 py-2 flex justify-end">
           <OpenRecordingsButton
             onClick={openRecordingsFolder}
             label={t("settings.history.openFolder")}
           />
         </div>
-        <div className="bg-background border border-mid-gray/20 rounded-lg overflow-visible">
+      </SettingsGroup>
+      <div className="space-y-2">
+        <div className="bg-white/[0.04] border border-white/12 rounded-[16px] overflow-visible">
           {content}
         </div>
       </div>
@@ -315,7 +321,10 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
   const [showCopied, setShowCopied] = useState(false);
   const [retrying, setRetrying] = useState(false);
 
-  const hasTranscription = entry.transcription_text.trim().length > 0;
+  const cleaned = entry.post_processed_text?.trim() ?? "";
+  const raw = entry.transcription_text.trim();
+  const hasTranscription = raw.length > 0 || cleaned.length > 0;
+  const showBoth = cleaned.length > 0 && raw.length > 0 && cleaned !== raw;
 
   const handleLoadAudio = useCallback(
     () => getAudioUrl(entry.file_name),
@@ -363,7 +372,11 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
           <IconButton
             onClick={handleCopyText}
             disabled={!hasTranscription || retrying}
-            title={t("settings.history.copyToClipboard")}
+            title={
+              cleaned
+                ? t("settings.history.copyCleaned")
+                : t("settings.history.copyToClipboard")
+            }
           >
             {showCopied ? (
               <Check width={16} height={16} />
@@ -412,13 +425,13 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
         </div>
       </div>
 
-      <p
-        className={`italic text-sm pb-2 ${
+      <div
+        className={`text-sm pb-2 space-y-2 ${
           retrying
             ? ""
             : hasTranscription
               ? "text-text/90 select-text cursor-text whitespace-pre-wrap break-words"
-              : "text-text/40"
+              : "text-text/40 italic"
         }`}
         style={
           retrying
@@ -434,12 +447,29 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
             }
           `}</style>
         )}
-        {retrying
-          ? t("settings.history.transcribing")
-          : hasTranscription
-            ? entry.transcription_text
-            : t("settings.history.transcriptionFailed")}
-      </p>
+        {retrying ? (
+          t("settings.history.transcribing")
+        ) : !hasTranscription ? (
+          t("settings.history.transcriptionFailed")
+        ) : showBoth ? (
+          <>
+            <p>
+              <span className="block text-[11px] uppercase tracking-wide text-mid-gray not-italic mb-1">
+                {t("settings.history.cleaned")}
+              </span>
+              {cleaned}
+            </p>
+            <p className="text-text/55">
+              <span className="block text-[11px] uppercase tracking-wide text-mid-gray not-italic mb-1">
+                {t("settings.history.raw")}
+              </span>
+              {raw}
+            </p>
+          </>
+        ) : (
+          <p>{cleaned || raw}</p>
+        )}
+      </div>
 
       <AudioPlayer onLoadRequest={handleLoadAudio} className="w-full" />
     </div>

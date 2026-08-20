@@ -1,6 +1,14 @@
 @import "tailwindcss";
 @import "./styles/theme.css";
 
+html,
+body,
+#root {
+  font-family: "Inter Variable", Inter, system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  background: var(--bg-0, #0a0a0f);
+}
+
 /* Register the shared color tokens (src/styles/theme.css) as Tailwind
    utilities */
 @theme inline {

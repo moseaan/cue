@@ -336,8 +336,12 @@ impl HistoryManager {
                 Ok(())
             }
             crate::settings::RecordingRetentionPeriod::PreserveLimit => {
-                // Use the old count-based logic with history_limit
+                // Use the old count-based logic with history_limit.
+                // 0 means keep everything.
                 let limit = crate::settings::get_history_limit(&self.app_handle);
+                if limit == 0 {
+                    return Ok(());
+                }
                 self.cleanup_by_count(limit)
             }
             _ => {

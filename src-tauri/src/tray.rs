@@ -175,9 +175,9 @@ pub fn tray_tooltip() -> String {
 
 fn version_label() -> String {
     if cfg!(debug_assertions) {
-        format!("Handy v{} (Dev)", env!("CARGO_PKG_VERSION"))
+        format!("CUE v{} (Dev)", env!("CARGO_PKG_VERSION"))
     } else {
-        format!("Handy v{}", env!("CARGO_PKG_VERSION"))
+        format!("CUE v{}", env!("CARGO_PKG_VERSION"))
     }
 }
 
@@ -224,7 +224,7 @@ pub fn update_tray_menu(app: &AppHandle, locale: Option<&str>) {
         app,
         "check_updates",
         &strings.check_updates,
-        settings.update_checks_enabled,
+        true,
         None::<&str>,
     )
     .expect("failed to create check updates item");

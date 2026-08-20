@@ -19,6 +19,7 @@ pub mod portable;
 mod secure_input;
 mod settings;
 mod shortcut;
+mod sidecar;
 mod signal_handle;
 mod transcription_coordinator;
 mod tray;
@@ -260,11 +261,8 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                 show_main_window(app);
             }
             "check_updates" => {
-                let settings = settings::get_settings(app);
-                if settings.update_checks_enabled {
-                    show_main_window(app);
-                    let _ = app.emit("check-for-updates", ());
-                }
+                show_main_window(app);
+                let _ = app.emit("check-for-updates", ());
             }
             "copy_last_transcript" => {
                 tray::copy_last_transcript(app);
@@ -778,11 +776,11 @@ pub fn run(cli_args: CliArgs) {
                     Target::new(if let Some(data_dir) = portable::data_dir() {
                         TargetKind::Folder {
                             path: data_dir.join("logs"),
-                            file_name: Some("handy".into()),
+                            file_name: Some("cue".into()),
                         }
                     } else {
                         TargetKind::LogDir {
-                            file_name: Some("handy".into()),
+                            file_name: Some("cue".into()),
                         }
                     })
                     .filter(|metadata| {
@@ -890,9 +888,9 @@ pub fn run(cli_args: CliArgs) {
             // for portable mode (redirects WebView2 cache to portable Data dir)
             let mut win_builder =
                 tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::App("/".into()))
-                    .title("Handy")
-                    .inner_size(680.0, 570.0)
-                    .min_inner_size(680.0, 570.0)
+                    .title("CUE")
+                    .inner_size(440.0, 640.0)
+                    .min_inner_size(420.0, 560.0)
                     .resizable(true)
                     .maximizable(true)
                     .visible(false);
@@ -930,6 +928,7 @@ pub fn run(cli_args: CliArgs) {
             app.manage(TranscriptionCoordinator::new(app_handle.clone()));
 
             initialize_core_logic(&app_handle);
+            sidecar::start(&app_handle);
 
             // Secure Input monitor (macOS): detects stuck secure input that
             // silently blocks keyed shortcuts, warns the user, and activates
@@ -1012,6 +1011,7 @@ pub fn run(cli_args: CliArgs) {
             }
             // Teardown transcribe.cpp before exit
             tauri::RunEvent::Exit => {
+                sidecar::stop(app);
                 if let Some(tm) = app.try_state::<Arc<TranscriptionManager>>() {
                     let _ = tm.unload_model();
                 }

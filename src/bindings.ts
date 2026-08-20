@@ -971,7 +971,10 @@ transcribe_gpu_device?: string | null; extra_recording_buffer_ms?: number; vad_e
  * not gated on this — that follows model capability. Migrated from the old
  * `overlay_position` (position `none` → style `None`).
  */
-overlay_style?: OverlayStyle }
+overlay_style?: OverlayStyle; s1mini_styling?: S1MiniStyling; s1mini_structure?: S1MiniStructure; s1mini_context?: S1MiniContext }
+export type S1MiniStyling = "casual" | "semi-casual" | "semi-formal" | "formal"
+export type S1MiniStructure = "prose" | "lists"
+export type S1MiniContext = "general" | "email"
 export type AudioDevice = { index: string; name: string; is_default: boolean }
 export type AutoSubmitKey = "enter" | "ctrl_enter" | "cmd_enter"
 export type AvailableAccelerators = { transcribe: string[]; ort: string[]; gpu_devices: GpuDeviceOption[] }

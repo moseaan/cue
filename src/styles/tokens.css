@@ -1,0 +1,19 @@
+:root {
+  --bg-0: #0a0a0f;
+  --bg-1: #0d0d1a;
+  --glass: rgba(255, 255, 255, 0.08);
+  --glass-elevated: rgba(255, 255, 255, 0.12);
+  --glass-active: rgba(137, 207, 240, 0.15);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-border-strong: rgba(255, 255, 255, 0.2);
+  --text: #ffffff;
+  --text-2: #b0b8c8;
+  --accent: #89cff0;
+  --accent-glow: rgba(137, 207, 240, 0.25);
+  --white: #ffffff;
+  --radius-card: 16px;
+  --radius-btn: 12px;
+  --radius-input: 10px;
+  --blur-card: 20px;
+  --font: "Inter Variable", Inter, system-ui, sans-serif;
+}

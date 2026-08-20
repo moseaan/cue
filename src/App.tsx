@@ -11,7 +11,6 @@ import { ModelStateEvent, RecordingErrorEvent } from "./lib/types/events";
 import "./App.css";
 import AccessibilityPermissions from "./components/AccessibilityPermissions";
 import SecureInputWarning from "./components/SecureInputWarning";
-import Footer from "./components/footer";
 import Onboarding, { AccessibilityOnboarding } from "./components/onboarding";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Sidebar, SidebarSection, SECTIONS_CONFIG } from "./components/Sidebar";
@@ -173,6 +172,17 @@ function App() {
     };
   }, [t]);
 
+  useEffect(() => {
+    const unlisten = listen<string>("sidecar-error", (event) => {
+      toast.error(t("errors.sidecarFailedTitle"), {
+        description: event.payload || t("errors.sidecarFailed"),
+      });
+    });
+    return () => {
+      unlisten.then((fn) => fn());
+    };
+  }, [t]);
+
   const revealMainWindowForPermissions = async () => {
     try {
       await commands.showMainWindowCommand();
@@ -258,7 +268,7 @@ function App() {
   // unreachable) are silently swallowed and the wizard just appears to "blink".
   const toaster = (
     <Toaster
-      theme="system"
+      theme="dark"
       toastOptions={{
         unstyled: true,
         classNames: {
@@ -314,8 +324,6 @@ function App() {
             </div>
           </div>
         </div>
-        {/* Fixed footer at bottom */}
-        <Footer />
       </div>
     );
   }
